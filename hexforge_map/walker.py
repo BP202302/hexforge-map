@@ -19,9 +19,10 @@ CODE_EXT = {
     ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".py", ".vue", ".svelte",
     ".html", ".htm", ".json", ".yml", ".yaml", ".toml", ".env", ".ini", ".cfg", ".conf",
     ".rules", ".sh", ".tf", ".properties", ".xml", ".pem", ".key", ".txt",
+    ".go", ".java", ".kt", ".kts", ".php", ".rb", ".erb", ".gradle",
 }
 
-SPECIAL_NAMES = {"Dockerfile", ".env", "firebase.json", "firestore.rules", "database.rules.json", "storage.rules"}
+SPECIAL_NAMES = {"Dockerfile", ".env", "go.mod", "Gemfile", "Gemfile.lock", "composer.lock", "firebase.json", "firestore.rules", "database.rules.json", "storage.rules"}
 
 MAX_BYTES = 1_000_000
 

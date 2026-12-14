@@ -27,10 +27,15 @@ AUTH_WORDS = (
     r"get_current_user|get_current_active_user|current_active_user|oauth2_scheme|"
     r"HTTPBearer|APIKeyHeader|IsAuthenticated|IsAdminUser|LoginRequiredMixin|"
     r"PermissionRequiredMixin|UserPassesTestMixin|getServerSession|getToken|currentUser|"
-    r"getAuth|clerkMiddleware|getUser|getSession|jwtVerify|appendUserId|denyAll"
+    r"getAuth|clerkMiddleware|getUser|getSession|jwtVerify|appendUserId|denyAll|"
+    # Go, Spring, Laravel, Rails
+    r"[A-Za-z]*Auth(?:Middleware|Required|Guard|Handler)\w*|RequireAuth\w*|JWTAuth\w*|JWTWithConfig|JWT|BasicAuth|echojwt|jwtauth|KeyAuth|"
+    r"PreAuthorize|PostAuthorize|Secured|RolesAllowed|"
+    r"authenticate_user!|authenticate_admin!|require_login|require_user|logged_in_user|"
+    r"doorkeeper_authorize!|authorize_request|sanctum"
 )
 AUTH_RE = re.compile(rf"(?<![\w$])(?:{AUTH_WORDS})(?![\w$])")
-PUBLIC_HINT = re.compile(r"AllowAny|skipAuth|@Public\(|public:\s*true", re.I)
+PUBLIC_HINT = re.compile(r"AllowAny|skipAuth|@Public\(|public:\s*true|permitAll\(\)|isAnonymous\(\)", re.I)
 
 # Callers of .get()/.post() that are HTTP clients, not servers.
 CLIENT_RECEIVERS = {
@@ -86,11 +91,15 @@ def route_group(path: str) -> str:
     return "/" + segs[0]
 
 
+OPTIONAL_AUTH = re.compile(r"\s*\(\s*(?:false|False|optional\s*=\s*True|\{\s*optional\s*:\s*true\s*\})\s*\)")
+
+
 def _auth_of(snippet: str) -> tuple[str, str]:
     if PUBLIC_HINT.search(snippet):
         return "no", "marked public"
-    m = AUTH_RE.search(snippet)
-    if m:
+    for m in AUTH_RE.finditer(snippet):
+        if OPTIONAL_AUTH.match(snippet, m.end()):
+            continue  # AuthMiddleware(false): optional auth, the route stays open
         return "yes", m.group(0)
     return "no", ""
 
@@ -450,6 +459,9 @@ def _prefixes(rel: str, mounts: dict, depth: int = 0) -> list[tuple[str, str, st
 
 
 def find_routes(files: list[SourceFile]) -> list[Route]:
+    from . import routes_more
+
+    more = routes_more.Context(files)
     views = _django_views(files)
     mounts = _mounts(files)
     middleware_auth = any(
@@ -475,6 +487,8 @@ def find_routes(files: list[SourceFile]) -> list[Route]:
             found += _next_routes(f, middleware_auth)
         elif f.ext == ".py":
             found = _py_routes(f, views)
+        else:
+            found = routes_more.routes_for(f, more)
         for r in found:
             key = (r.method, r.path, r.file, r.line)
             if key in seen:

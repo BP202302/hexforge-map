@@ -26,6 +26,55 @@ CATALOG: dict[str, tuple[str, str, str]] = {
     "django": ("framework", "django", "Django"),
     "djangorestframework": ("framework", "drf", "Django REST framework"),
     "starlette": ("framework", "starlette", "Starlette"),
+    # Go
+    "github.com/gin-gonic/gin": ("framework", "gin", "Gin"),
+    "github.com/labstack/echo/v4": ("framework", "echo", "Echo"),
+    "github.com/labstack/echo": ("framework", "echo", "Echo"),
+    "github.com/go-chi/chi/v5": ("framework", "chi", "chi"),
+    "github.com/go-chi/chi": ("framework", "chi", "chi"),
+    "github.com/gofiber/fiber/v2": ("framework", "fiber", "Fiber"),
+    "github.com/gorilla/mux": ("framework", "gorilla", "gorilla/mux"),
+    "github.com/lib/pq": ("data", "postgres", "PostgreSQL"),
+    "github.com/jackc/pgx/v5": ("data", "postgres", "PostgreSQL"),
+    "github.com/go-sql-driver/mysql": ("data", "mysql", "MySQL"),
+    "gorm.io/gorm": ("data", "sql-orm", "SQL database (GORM)"),
+    "go.mongodb.org/mongo-driver": ("data", "mongodb", "MongoDB"),
+    "github.com/redis/go-redis/v9": ("data", "redis", "Redis"),
+    "github.com/golang-jwt/jwt/v5": ("auth", "jwt", "JWT (golang-jwt)"),
+    "github.com/golang-jwt/jwt/v4": ("auth", "jwt", "JWT (golang-jwt)"),
+    "github.com/stripe/stripe-go/v76": ("external", "stripe", "Stripe (payments)"),
+    # Java / Kotlin (Maven group:artifact)
+    "org.springframework.boot:spring-boot-starter-web": ("framework", "spring", "Spring Boot"),
+    "org.springframework.boot:spring-boot-starter-webflux": ("framework", "spring", "Spring Boot"),
+    "org.springframework.boot:spring-boot-starter-security": ("auth", "spring-security", "Spring Security"),
+    "org.springframework.boot:spring-boot-starter-data-jpa": ("data", "sql-orm", "SQL database (JPA)"),
+    "org.springframework.boot:spring-boot-starter-data-mongodb": ("data", "mongodb", "MongoDB"),
+    "org.springframework.boot:spring-boot-starter-data-redis": ("data", "redis", "Redis"),
+    "org.postgresql:postgresql": ("data", "postgres", "PostgreSQL"),
+    "com.mysql:mysql-connector-j": ("data", "mysql", "MySQL"),
+    "mysql:mysql-connector-java": ("data", "mysql", "MySQL"),
+    "io.jsonwebtoken:jjwt-api": ("auth", "jwt", "JWT (jjwt)"),
+    "io.jsonwebtoken:jjwt": ("auth", "jwt", "JWT (jjwt)"),
+    "com.stripe:stripe-java": ("external", "stripe", "Stripe (payments)"),
+    # PHP (Packagist)
+    "laravel/framework": ("framework", "laravel", "Laravel"),
+    "laravel/sanctum": ("auth", "sanctum", "Laravel Sanctum"),
+    "laravel/passport": ("auth", "passport-php", "Laravel Passport"),
+    "symfony/framework-bundle": ("framework", "symfony", "Symfony"),
+    "firebase/php-jwt": ("auth", "jwt", "JWT (php-jwt)"),
+    "stripe/stripe-php": ("external", "stripe", "Stripe (payments)"),
+    "guzzlehttp/guzzle": ("external", "http-out", "Outbound HTTP"),
+    # Ruby (RubyGems)
+    "rails": ("framework", "rails", "Ruby on Rails"),
+    "sinatra": ("framework", "sinatra", "Sinatra"),
+    "devise": ("auth", "devise", "Devise"),
+    "jwt": ("auth", "jwt", "JWT (ruby-jwt)"),
+    "bcrypt-ruby": ("auth", "passwords", "Password hashing (bcrypt)"),
+    "sqlite3-ruby": ("data", "sqlite", "SQLite"),
+    "mysql2-ruby": ("data", "mysql", "MySQL"),
+    "sidekiq": ("data", "redis", "Redis"),
+    "httparty": ("external", "http-out", "Outbound HTTP"),
+    "faraday": ("external", "http-out", "Outbound HTTP"),
     # data stores
     "pg": ("data", "postgres", "PostgreSQL"),
     "postgres": ("data", "postgres", "PostgreSQL"),
@@ -118,6 +167,11 @@ ENV_PATTERNS = [
     re.compile(r"os\.environ\.get\(\s*['\"]([A-Z][A-Z0-9_]{2,})['\"]"),
     re.compile(r"os\.getenv\(\s*['\"]([A-Z][A-Z0-9_]{2,})['\"]"),
     re.compile(r"config\(\s*['\"]([A-Z][A-Z0-9_]{2,})['\"]"),
+    re.compile(r"os\.(?:Getenv|LookupEnv)\(\s*\"([A-Z][A-Z0-9_]{2,})\""),
+    re.compile(r"System\.getenv\(\s*\"([A-Z][A-Z0-9_]{2,})\""),
+    re.compile(r"\b(?:env|getenv)\(\s*['\"]([A-Z][A-Z0-9_]{2,})['\"]"),
+    re.compile(r"ENV(?:\.fetch\(|\[)\s*['\"]([A-Z][A-Z0-9_]{2,})['\"]"),
+    re.compile(r"\$\{([A-Z][A-Z0-9_]{2,})(?::[^}]*)?\}"),
 ]
 
 ENV_HINTS = [
@@ -132,6 +186,18 @@ ENV_HINTS = [
     (re.compile(r"TWILIO"), "external", "twilio", "Twilio (SMS)"),
     (re.compile(r"SENDGRID"), "external", "sendgrid", "SendGrid (email)"),
     (re.compile(r"^(AWS|S3)_"), "external", "aws", "AWS"),
+]
+
+# Frameworks recognised from source imports, for repos without a readable manifest.
+SOURCE_FRAMEWORKS = [
+    (({".go"}, re.compile(r'"github\.com/gin-gonic/gin"')), "Gin"),
+    (({".go"}, re.compile(r'"github\.com/labstack/echo')), "Echo"),
+    (({".go"}, re.compile(r'"github\.com/go-chi/chi')), "chi"),
+    (({".go"}, re.compile(r'"github\.com/gofiber/fiber')), "Fiber"),
+    (({".go"}, re.compile(r'"net/http"')), "Go net/http"),
+    (({".java", ".kt"}, re.compile(r"org\.springframework\.web\.bind\.annotation")), "Spring Boot"),
+    (({".php"}, re.compile(r"Illuminate\\")), "Laravel"),
+    (({".rb"}, re.compile(r"Rails\.application\.routes\.draw")), "Ruby on Rails"),
 ]
 
 _REQ_LINE = re.compile(r"^\s*([A-Za-z0-9_.\-\[\]]+)\s*(==|>=|~=|<=|>|<|!=)?\s*([A-Za-z0-9_.\-+*]*)")
@@ -220,11 +286,76 @@ def detect_stack(files: list[SourceFile]) -> Stack:
                 m = _REQ_LINE.match(dep)
                 if m:
                     record(_normalize_py(m.group(1)), m.group(3) if m.group(2) == "==" else "", "PyPI", f.rel)
+        elif name == "go.mod":
+            stack.languages.add("Go")
+            for m in re.finditer(r"^\s*(?:require\s+)?([a-z0-9][\w.\-]*\.[a-z]{2,}/[^\s]+)\s+(v[0-9][^\s]*)", f.text, re.M):
+                record(m.group(1), m.group(2).lstrip("v").split("+")[0], "Go", f.rel)  # OSV lists Go versions without the v
+        elif name == "pom.xml":
+            stack.languages.add("Java/Kotlin")
+            props = dict(re.findall(r"<([\w.\-]+)>([^<${}]+)</\1>", f.text))
+            for m in re.finditer(r"<dependency>(.*?)</dependency>", f.text, re.S):
+                g = re.search(r"<groupId>\s*([^<\s]+)", m.group(1))
+                a = re.search(r"<artifactId>\s*([^<\s]+)", m.group(1))
+                v = re.search(r"<version>\s*([^<\s]+)", m.group(1))
+                if g and a:
+                    ver = v.group(1) if v else ""
+                    pm = re.fullmatch(r"\$\{([^}]+)\}", ver)
+                    if pm:
+                        ver = props.get(pm.group(1), "")
+                    record(f"{g.group(1)}:{a.group(1)}", _clean_version(ver), "Maven", f.rel)
+        elif name in {"build.gradle", "build.gradle.kts"}:
+            stack.languages.add("Java/Kotlin")
+            for m in re.finditer(r"(?:implementation|api|compileOnly|runtimeOnly)\s*\(?\s*['\"]([\w.\-]+):([\w.\-]+)(?::([\w.\-]+))?['\"]", f.text):
+                record(f"{m.group(1)}:{m.group(2)}", _clean_version(m.group(3) or ""), "Maven", f.rel)
+        elif name == "composer.json":
+            try:
+                data = json.loads(f.text)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(data, dict):
+                continue
+            stack.languages.add("PHP")
+            for section in ("require", "require-dev"):
+                deps = data.get(section) or {}
+                if isinstance(deps, dict):
+                    for dep, ver in deps.items():
+                        if isinstance(dep, str) and "/" in dep:
+                            record(dep, "", "Packagist", f.rel)
+        elif name == "composer.lock":
+            try:
+                data = json.loads(f.text)
+            except json.JSONDecodeError:
+                continue
+            for pkg in (data.get("packages") or []) if isinstance(data, dict) else []:
+                if isinstance(pkg, dict) and isinstance(pkg.get("name"), str):
+                    record(pkg["name"], _clean_version(str(pkg.get("version", ""))), "Packagist", f.rel)
+        elif name == "Gemfile":
+            stack.languages.add("Ruby")
+            for m in re.finditer(r"^\s*gem\s+['\"]([\w.\-]+)['\"]", f.text, re.M):
+                record(m.group(1), "", "RubyGems", f.rel)
+        elif name == "Gemfile.lock":
+            stack.languages.add("Ruby")
+            specs = re.search(r"^\s*specs:\n((?:\s{4}\S.*\n?)+)", f.text, re.M)
+            for m in re.finditer(r"^ {4}([\w.\-]+) \(([0-9][^)\s,]*)\)", specs.group(1) if specs else "", re.M):
+                record(m.group(1), m.group(2), "RubyGems", f.rel)
         elif name == "Pipfile":
             stack.languages.add("Python")
             for m in re.finditer(r"^([A-Za-z0-9_.\-]+)\s*=", f.text, re.M):
                 record(_normalize_py(m.group(1)), "", "PyPI", f.rel)
 
+        spring_config = f.ext in {".yml", ".yaml", ".properties"} and re.search(r"(^|/)application[\w\-]*\.(ya?ml|properties)$", f.rel)
+        if f.ext in {".go", ".java", ".kt", ".php", ".rb"} or spring_config:
+            for pattern in ENV_PATTERNS:
+                for m in pattern.finditer(f.text):
+                    files_for = stack.env_vars.setdefault(m.group(1), [])
+                    if f.rel not in files_for:
+                        files_for.append(f.rel)
+            lang = {".go": "Go", ".java": "Java/Kotlin", ".kt": "Java/Kotlin", ".php": "PHP", ".rb": "Ruby"}.get(f.ext)
+            if lang:
+                stack.languages.add(lang)
+            for pattern, label in SOURCE_FRAMEWORKS:
+                if f.ext in pattern[0] and pattern[1].search(f.text):
+                    stack.frameworks.add(label)
         if f.ext in {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".py", ".vue", ".svelte"}:
             for pattern in ENV_PATTERNS:
                 for m in pattern.finditer(f.text):
@@ -237,6 +368,9 @@ def detect_stack(files: list[SourceFile]) -> Stack:
                     stack.frameworks.add("Flask")
                 if re.search(r"^\s*(from fastapi import|import fastapi)", f.text, re.M):
                     stack.frameworks.add("FastAPI")
+
+    if "Go net/http" in stack.frameworks and stack.frameworks & {"Gin", "Echo", "chi", "Fiber", "gorilla/mux"}:
+        stack.frameworks.discard("Go net/http")
 
     for var in stack.env_vars:
         for pattern, category, ident, label in ENV_HINTS:

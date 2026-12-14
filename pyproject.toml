@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hexforge-map"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn a code repository into a one-page security map: entry points, trust boundaries, secrets and findings with file:line evidence."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,6 +14,9 @@ keywords = ["security", "threat-modeling", "stride", "sast", "agent-skill", "cla
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
+  "Environment :: MacOS X",
+  "Environment :: Win32 (MS Windows)",
+  "Environment :: X11 Applications",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
@@ -29,11 +32,14 @@ Source = "https://github.com/BP202302/hexforge-map"
 [project.scripts]
 hexforge-map = "hexforge_map.cli:main"
 
+[project.gui-scripts]
+hexforge-map-gui = "hexforge_map.gui:main"
+
 [tool.setuptools.packages.find]
 include = ["hexforge_map*"]
 
 [tool.setuptools.package-data]
-hexforge_map = ["render/template.html"]
+hexforge_map = ["render/template.html", "render/icon.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

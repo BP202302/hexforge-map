@@ -4,7 +4,7 @@
 
 **See your app the way an attacker does: one command turns your repo into an interactive security map, and your coding agent draws the attack paths.**
 
-[Live demo](https://hexforgeai.dev/map/) · [Quick start](#quick-start) · [Agent skill](#let-your-coding-agent-review-it) · [GitHub Action](#github-action)
+[Live demo](https://hexforgeai.dev/map/) · [Download](#download) · [Quick start](#quick-start) · [Agent skill](#let-your-coding-agent-review-it) · [GitHub Action](#github-action)
 
 ![HexForge Map: click an attack path and it lights up across the map](docs/assets/demo.gif)
 
@@ -22,6 +22,28 @@ you can click.
 - **Agent-checked, not agent-invented.** Every claim the agent adds must quote the code at the
   file and line it names, or the map rejects it and says so.
 - **Fits in CI.** SARIF for GitHub code scanning, Markdown for the job summary, `--fail-on high`.
+
+## Download
+
+No Python needed. Grab a file from the [latest release](https://github.com/BP202302/hexforge-map/releases/latest):
+
+| | Desktop app (window, buttons, tabs) | Lite (command line only, smaller) |
+|---|---|---|
+| **Windows** | `HexForgeMap-<version>-windows-x64.exe` | `hexforge-map-lite-<version>-windows-x64.exe` |
+| **macOS (Apple silicon)** | `HexForgeMap-<version>-macos-arm64.zip` | `hexforge-map-lite-<version>-macos-arm64.tar.gz` |
+| **macOS (Intel)** | `HexForgeMap-<version>-macos-x64.zip` | `hexforge-map-lite-<version>-macos-x64.tar.gz` |
+| **Linux** | `HexForgeMap-<version>-linux-x64.tar.gz` | `hexforge-map-lite-<version>-linux-x64.tar.gz` |
+
+Each release has a `SHA256SUMS-<target>.txt` file to check the download. The binaries are
+not code-signed yet: on Windows choose **More info → Run anyway**, on macOS right-click the
+app and choose **Open** (or run `xattr -d com.apple.quarantine "HexForge Map.app"`).
+
+![The HexForge Map desktop app](docs/assets/app.png)
+
+Pick a folder, press **Scan**, and you get the grade, every finding with its code, the
+routes with no auth check, the stack, and a button that opens the full map. It speaks
+English and Spanish (set `HEXFORGE_LANG=es` to force Spanish). With Python installed you can
+also start it with `hexforge-map gui` or `hexforge-map-gui`.
 
 ## Quick start
 
@@ -58,7 +80,7 @@ python -m hexforge_map scan examples/vulnerable-shop --review examples/vulnerabl
 | Column | What HexForge Map finds |
 |---|---|
 | **Outside** | The internet, and the browser client (front-end code runs on users' machines, so it's untrusted). |
-| **Entry points** | Every HTTP route, grouped by path, with **auth ✓ / ✗ / ?** per route and the line that proves it. Express routers are followed through `app.use("/api/x", requireAuth, router)` mounts. |
+| **Entry points** | Every HTTP route, grouped by path, with **auth ✓ / ✗ / ?** per route and the line that proves it. Express routers are followed through `app.use("/api/x", requireAuth, router)` mounts, and so are Gin/Echo groups, Spring Security rules, Laravel route groups and Rails `before_action`. |
 | **Your code** | Each service in the repo (a monorepo with an Express API and a Flask admin shows as two). |
 | **Data & secrets** | Databases, caches, file uploads, and every secret-looking env var or committed key. |
 | **Third parties** | Payment, email, AI and analytics SDKs, outbound HTTP, and your open-source dependencies (checked against OSV). |
@@ -132,10 +154,10 @@ up in the Security tab, and the Markdown summary lands on the job page.
 
 | | |
 |---|---|
-| **Routes** | Express, Fastify, Koa, NestJS, Next.js (app router, pages API, server actions, middleware), Flask, FastAPI, Django |
-| **Code rules** | 33 rules: SQL and NoSQL injection, command injection, eval, unsafe deserialization, XXE, path traversal, SSRF, open redirect, DOM/React/Angular/template XSS, weak hashing, JWT without verification, CORS open to any origin, debug mode, cookie flags, open Firebase rules, Supabase service key in the client, ReDoS and more |
+| **Routes** | Express, Fastify, Koa, NestJS, Next.js (app router, pages API, server actions, middleware), Flask, FastAPI, Django, Go (Gin, Echo, chi, Fiber, gorilla/mux, net/http), Spring (Java and Kotlin, including Spring Security rules), Laravel, Rails, Sinatra |
+| **Code rules** | 55 rules across JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP and Ruby: SQL and NoSQL injection, command injection, eval, unsafe deserialization, XXE, path traversal, SSRF, open redirect, DOM/React/Angular/template XSS, weak hashing, JWT without verification, CORS open to any origin, debug mode, cookie flags, open Firebase rules, Supabase service key in the client, ReDoS, PHP file inclusion, mass assignment, disabled CSRF, TLS verification turned off and more |
 | **Secrets** | AWS, GitHub, GitLab, Slack, Stripe, Google, OpenAI, Anthropic, Twilio, SendGrid, npm, private keys, JWTs, database URLs with passwords, generic high-entropy secrets; committed `.env` files. Values are always redacted in every output. |
-| **Dependencies** | Pinned versions from `package.json`, `requirements*.txt`, `pyproject.toml`, `Pipfile`, checked against [OSV.dev](https://osv.dev) |
+| **Dependencies** | Pinned versions from `package.json`, `requirements*.txt`, `pyproject.toml`, `Pipfile`, `go.mod`, `pom.xml`, `build.gradle`, `composer.json`/`composer.lock`, `Gemfile`/`Gemfile.lock`, checked against [OSV.dev](https://osv.dev) |
 
 Real-world check: the [OWASP Juice Shop map](https://hexforgeai.dev/map/juice-shop.html)
 (737 files, 128 routes) builds in about 4 seconds.

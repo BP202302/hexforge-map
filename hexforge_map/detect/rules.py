@@ -16,6 +16,11 @@ from ..walker import SourceFile
 
 JS = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"}
 PY = {".py"}
+GO = {".go"}
+JVM = {".java", ".kt"}
+PHP = {".php"}
+RB = {".rb", ".erb"}
+MORE = GO | JVM | PHP | RB
 CODE = JS | PY | {".html", ".htm"}
 CONFIG = {".json", ".yml", ".yaml", ".toml", ".env", ".ini", ".cfg", ".conf", ".properties", ".xml", ".tf"}
 
@@ -24,6 +29,13 @@ USER_INPUT = (
     r"(?:req|request|ctx\.request|ctx)\.(?:query|body|params|headers|cookies|args|form|values|json|files|data|GET|POST)"
     r"|request\.(?:args|form|values|json|get_json|data|files|GET|POST|query_params|path_params)"
     r"|searchParams\.get|params\.\w+|formData\.get"
+)
+# The same idea for Go, Java, PHP and Ruby.
+USER_INPUT_MORE = (
+    r"r\.URL\.Query\(\)\.Get|r\.(?:FormValue|PostFormValue)|c\.(?:Query|Param|PostForm|QueryParam|FormValue|DefaultQuery)\("
+    r"|chi\.URLParam|mux\.Vars|request\.getParameter|getHeader\("
+    r"|\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b|\$request->(?:input|get|query|all|post)\b|request\(\)->(?:input|get)"
+    r"|params\[|params\.(?:require|fetch|permit)"
 )
 
 
@@ -138,6 +150,74 @@ CODE_RULES: list[Rule] = [
     _r("regex-dos", "Regular expression built from request data", "medium", "D",
        rf"new\s+RegExp\s*\(\s*(?:{USER_INPUT})|re\.compile\s*\(\s*(?:{USER_INPUT})", JS | PY, "CWE-1333",
        "Escape user input before building a regex, or use plain string matching."),
+    # Go, Java/Kotlin, PHP, Ruby
+    _r("sql-sprintf-go", "SQL query built with fmt.Sprintf", "high", "TI",
+       r"fmt\.Sprintf\(\s*\"[^\"\n]*\b(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^\"\n]*%[sv]", GO, "CWE-89",
+       "Pass values as query arguments ($1 or ?) instead of formatting them into the SQL text.", flags=re.I),
+    _r("sql-concat-more", "SQL statement concatenated with a variable", "high", "TI",
+       r"\"\s*(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^\"\n]*\"\s*(?:\+|\.)\s*\$?[\w(]", GO | JVM | PHP,
+       "CWE-89", "Use prepared statements with bound parameters.", flags=re.I),
+    _r("sql-interpolation-php", "SQL query with request data or interpolated variables", "high", "TI",
+       r"(?:mysqli?_query|->query|->exec|->prepare|DB::(?:raw|select|statement|unprepared)|(?:where|select|orderBy|having)Raw)\s*\([^;\n]*(?:\$_(?:GET|POST|REQUEST|COOKIE)|\$request->|\"[^\"\n]*\b(?:SELECT|INSERT|UPDATE|DELETE|WHERE)\b[^\"\n]*\$\w)",
+       PHP, "CWE-89", "Use bindings: DB::select('... where id = ?', [$id]) or Eloquent query methods.", flags=re.I),
+    _r("sql-interpolation-rb", "SQL fragment with string interpolation", "high", "TI",
+       r"\.(?:where|find_by_sql|execute|exec_query|select|order|joins|group|having|pluck|exists\?)\s*\(?\s*\"[^\"\n]*#\{",
+       RB, "CWE-89", "Pass values as bind parameters: where(\"id = ?\", id) or a hash condition."),
+    _r("command-exec-go", "Shell command run through sh -c", "high", "TE",
+       r"exec\.Command(?:Context)?\(\s*(?:\w+,\s*)?\"(?:sh|bash|/bin/sh|/bin/bash|cmd(?:\.exe)?|powershell)\"\s*,\s*\"(?:-c|/c|/C|-Command)\"",
+       GO, "CWE-78", "Run the program directly with an argument list and allow-list the values.", "low"),
+    _r("command-exec-java", "Runtime.exec / ProcessBuilder with a built command", "high", "TE",
+       r"Runtime\.getRuntime\(\)\.exec\s*\([^)]*(?:\+|\$\{|String\.format)|new\s+ProcessBuilder\s*\([^)]*(?:\+|\"(?:sh|bash|cmd)\")",
+       JVM, "CWE-78", "Pass an argument array without a shell and allow-list the values."),
+    _r("command-exec-php", "Shell command built from variables", "high", "TE",
+       r"\b(?:exec|shell_exec|system|passthru|popen|proc_open)\s*\([^;\n]*\$|`[^`\n]*\$\w", PHP, "CWE-78",
+       "Avoid the shell; if unavoidable, use escapeshellarg on every value and an allow-list."),
+    _r("command-exec-rb", "Shell command with string interpolation", "high", "TE",
+       r"(?:\bsystem|\bexec|\bspawn|IO\.popen|Open3\.\w+|%x)\s*[\(\[{]?\s*\"[^\"\n]*#\{|`[^`\n]*#\{",
+       RB, "CWE-78", "Pass the command as separate arguments: system(\"ls\", dir), and allow-list the values."),
+    _r("kernel-open-rb", "Kernel#open or send with request data", "high", "TE",
+       r"(?<![\w.])(?:open|URI\.open)\s*\(\s*params\[|\.(?:send|public_send|constantize)\s*\(?\s*params\[", RB, "CWE-94",
+       "Never pass request data to open/send/constantize; map it to an allow-listed value first."),
+    _r("eval-more", "Dynamic code evaluation", "high", "TE",
+       r"(?<![\w>$])eval\s*\(|\bassert\s*\(\s*\$|preg_replace\s*\(\s*['\"].*/e['\"]|\b(?:instance_eval|class_eval|module_eval)\s*\(",
+       PHP | RB, "CWE-95", "Remove eval; parse data with a real parser."),
+    _r("unsafe-deserialize-more", "Unsafe deserialization", "high", "TE",
+       r"\bunserialize\s*\(|new\s+ObjectInputStream\s*\(|\bXMLDecoder\s*\(|\.enableDefaultTyping\s*\(|Marshal\.load\s*\(|YAML\.(?:load|unsafe_load)\s*\(|\bgob\.NewDecoder\(\s*r\.Body",
+       PHP | JVM | RB | GO, "CWE-502", "Use JSON (or YAML.safe_load) and never deserialize objects a client can send.", "low"),
+    _r("file-include-php", "File include path from the request", "critical", "TE",
+       r"\b(?:include|require)(?:_once)?\s*\(?\s*[^;\n]*\$_(?:GET|POST|REQUEST|COOKIE)", PHP, "CWE-98",
+       "Never include a path a client controls; map allowed names to fixed files."),
+    _r("path-traversal-more", "File path built from request data", "high", "IT",
+       rf"(?:os\.(?:Open|ReadFile|Create|Remove)|http\.ServeFile|filepath\.Join|c\.File|new\s+File|Paths\.get|Files\.\w+|file_get_contents|fopen|readfile|unlink|send_file|File\.(?:read|open|delete))\s*\([^)\n]*(?:{USER_INPUT_MORE})",
+       MORE, "CWE-22", "Clean the path, check it stays inside an allowed folder, and prefer ids over file names."),
+    _r("ssrf-more", "Server requests a URL taken from the request", "high", "IS",
+       rf"(?:http\.(?:Get|Post|Head)|http\.NewRequest\w*\([^,]+,|new\s+URL|RestTemplate\(\)\.\w+|\.getForObject|WebClient\.create|file_get_contents|curl_init|Http::(?:get|post)|Net::HTTP\.get\w*|URI\.parse|HTTParty\.\w+|Faraday\.get)\s*\(\s*(?:URI\()?\s*(?:{USER_INPUT_MORE})",
+       MORE, "CWE-918", "Allow-list hosts, block private address ranges and don't follow redirects blindly."),
+    _r("open-redirect-more", "Redirect target taken from the request", "medium", "S",
+       rf"(?:http\.Redirect\(\s*\w+,\s*\w+,|c\.Redirect\(\s*[\w.]+,|sendRedirect\(|redirect_to\s*\(?|redirect\(\)->away\(|header\(\s*['\"]Location:[^)]*\.)\s*(?:{USER_INPUT_MORE})",
+       MORE, "CWE-601", "Only redirect to relative paths or an allow-list of hosts."),
+    _r("xss-more", "Output marked safe or echoed without escaping", "medium", "TI",
+       r"\.html_safe\b|(?<![\w.])raw\s*\(?\s*(?:params|@)|<%==|\{!!\s*\$|echo\s+\$_(?:GET|POST|REQUEST)|template\.(?:HTML|JS)\s*\(|th:utext",
+       MORE | {".html", ".htm"}, "CWE-79", "Let the template engine escape output; never mark request data as safe."),
+    _r("mass-assignment", "Mass assignment of every request field", "high", "T",
+       r"params\.permit!|\$guarded\s*=\s*\[\s*\]|->(?:fill|update|create)\(\s*\$request->all\(\)\s*\)|::create\(\s*\$request->all\(\)",
+       PHP | RB, "CWE-915", "Permit or validate only the fields a user may set."),
+    _r("csrf-disabled", "CSRF protection turned off", "low", "T",
+       r"csrf\(\)\s*\.\s*disable\(\)|csrf\s*\(\s*(?:AbstractHttpConfigurer::disable|\w+\s*->\s*\w+\.disable\(\)|\{\s*disable\(\)|\{\s*it\.disable\(\))|skip_before_action\s+:verify_authenticity_token|protect_from_forgery\s+with:\s*:null_session|protected\s+\$except\s*=\s*\[\s*['\"]\*['\"]",
+       JVM | PHP | RB, "CWE-352", "Keep CSRF protection on for cookie-based sessions; only token-authenticated APIs can skip it."),
+    _r("weak-hash-more", "Weak hash (MD5/SHA-1)", "medium", "IS",
+       r"\b(?:md5|sha1)\.(?:New|Sum)\(|MessageDigest\.getInstance\(\s*\"(?:MD5|SHA-?1)\"|\b(?:md5|sha1)\s*\(\s*\$|Digest::(?:MD5|SHA1)",
+       MORE, "CWE-328", "Use bcrypt/argon2 for passwords and SHA-256 or better elsewhere.", "low"),
+    _r("tls-verify-off-more", "TLS certificate checks disabled", "high", "IT",
+       r"InsecureSkipVerify\s*:\s*true|CURLOPT_SSL_VERIFY(?:PEER|HOST)\s*,\s*(?:false|0)|['\"]verify['\"]\s*=>\s*false|withoutVerifying\(\)|VERIFY_NONE|NoopHostnameVerifier|ALLOW_ALL_HOSTNAME_VERIFIER|TrustAllCerts|X509TrustManager\s*\{",
+       MORE, "CWE-295", "Keep certificate verification on; trust a private CA explicitly if you need one.", "low"),
+    _r("debug-on-more", "Debug or stack traces exposed", "medium", "I",
+       r"^\s*APP_DEBUG\s*=\s*true|include-stacktrace\s*[:=]\s*always|gin\.SetMode\(\s*gin\.DebugMode|config\.consider_all_requests_local\s*=\s*true",
+       {".properties", ".yml", ".yaml", ".go", ".rb"}, "CWE-489",
+       "Turn debug output off in production.", "low", re.M),
+    _r("cors-wildcard-more", "CORS allows any origin", "medium", "I",
+       r"AllowOrigins\s*:\s*\[\]string\{\s*\"\*\"|AllowAllOrigins\s*:\s*true|@CrossOrigin\s*(?:\(\s*(?:origins\s*=\s*)?\"\*\"\s*\))?\s*$|allowedOrigins\(\s*\"\*\"|['\"]allowed_origins['\"]\s*=>\s*\[\s*['\"]\*['\"]|origins\s+['\"]\*['\"]",
+       MORE | {".php"}, "CWE-942", "List the exact origins that may call the API.", flags=re.M),
     _r("firebase-open-rules", "Firebase rules allow anyone to read or write", "critical", "IT",
        r"allow\s+(?:read|write|read\s*,\s*write)\s*:\s*if\s+true|['\"]\.(?:read|write)['\"]\s*:\s*(?:true|['\"]true['\"])",
        {".rules", ".json"}, "CWE-284", "Require request.auth and check ownership in the rules."),
@@ -216,7 +296,7 @@ def scan_file(f: SourceFile) -> list[Finding]:
     name = PurePosixPath(f.rel).name
 
     # Committed env files and key files are findings by themselves.
-    if (name == ".env" or (name.startswith(".env.") and not re.search(r"example|sample|template|dist", name))) and f.text.strip():
+    if (name == ".env" or (name.startswith(".env.") and not re.search(r"example|sample|template|dist|test|travis|ci$|ci\.|defaults?$", name))) and f.text.strip():
         findings.append(Finding(
             "env-file-committed", "Environment file committed to the repo", "high", ["I"], f.rel, 1,
             "", "CWE-538", "Remove it from git history, rotate every value in it and add it to .gitignore.", "high"))
@@ -226,8 +306,13 @@ def scan_file(f: SourceFile) -> list[Finding]:
             "Remove the key from the repo and its history, then issue a new one.", "high"))
 
     lines = f.lines
+    # Minified bundles are third-party code compiled into one line; code rules only add noise there.
+    minified = f.ext in JS and len(f.text) > 2000 and len(f.text) / max(1, len(lines)) > 250
+    dev_config = bool(re.search(r"(^|[/_.\-])(dev|development|local|test|testing)([_.\-]|$)", name.rsplit(".", 1)[0] + "."))
     for rule in CODE_RULES:
         if f.ext not in rule.exts and not (name.startswith(".env") and ".env" in rule.exts):
+            continue
+        if minified or (dev_config and rule.id in {"debug-on", "debug-on-more", "cors-wildcard", "cors-wildcard-more"}):
             continue
         for m in rule.pattern.finditer(f.text):
             lineno = f.text.count("\n", 0, m.start()) + 1
@@ -253,6 +338,10 @@ def scan_file(f: SourceFile) -> list[Finding]:
                 continue
             if rule_id == "generic-secret" and re.search(r"process\.env|os\.environ|getenv|\$\{", m.group(0)):
                 continue
+            if rule_id == "generic-secret":
+                at = f.text.rfind("\n", 0, m.start()) + 1
+                if re.match(r"\s*(?:#|//|\*|/\*|--|;)", f.text[at:m.start()]):
+                    continue  # a commented-out default, not a live credential
             if test_file and rule_id in {"generic-secret", "jwt"}:
                 # Test passwords and sample tokens are noise; real provider keys in tests still count.
                 continue

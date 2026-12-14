@@ -1,9 +1,12 @@
 __pycache__/
 *.pyc
 *.egg-info/
-build/
-dist/
 .pytest_cache/
 .venv/
 .hexforge/
 hexforge-map.html
+
+# executables (packaging/build.py)
+build/
+dist/
+release/

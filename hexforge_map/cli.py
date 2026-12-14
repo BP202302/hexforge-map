@@ -88,7 +88,13 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--root", default=".", help="folder the map was scanned from (to check review evidence)")
     outputs(pr, "hexforge-map.html")
 
+    pg = sub.add_parser("gui", help="open the desktop app")
+    pg.add_argument("path", nargs="?", help="folder to fill in")
+
     args = parser.parse_args(argv)
+    if args.cmd == "gui":
+        from .gui import main as gui_main
+        return gui_main([args.path] if args.path else [])
     if args.cmd == "scan":
         root = Path(args.path)
         if not root.is_dir():
