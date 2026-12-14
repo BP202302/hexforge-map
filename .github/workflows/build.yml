@@ -3,6 +3,7 @@ name: Build executables
 # Builds the lite (command line) and desktop (window) executables on Windows, macOS and Linux,
 # runs each one against the demo shop, and keeps them as workflow artifacts.
 # Pushing a v* tag also attaches them to a DRAFT release, which stays private until someone publishes it.
+# Publishing a release from the GitHub website builds them again and attaches them to that release.
 
 on:
   push:
@@ -10,6 +11,8 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -84,3 +87,23 @@ jobs:
           rm release/SHA256SUMS-*.txt
           gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag \
             --title "HexForge Map $GITHUB_REF_NAME" --notes-file packaging/RELEASE_NOTES.md
+
+  attach-to-release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Attach the downloads to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cat release/SHA256SUMS-*.txt > release/SHA256SUMS.txt
+          rm release/SHA256SUMS-*.txt
+          gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
