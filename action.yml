@@ -1,0 +1,70 @@
+name: HexForge Map
+description: Draw a security map of your repo and upload findings to GitHub code scanning.
+author: HexForge Security
+branding:
+  icon: map
+  color: blue
+inputs:
+  path:
+    description: Folder to scan.
+    default: "."
+  fail-on:
+    description: Fail the job when an open finding is at least this severe (critical, high, medium, low). Empty never fails.
+    default: ""
+  offline:
+    description: Skip the OSV dependency lookup.
+    default: "false"
+  upload-sarif:
+    description: Upload results to GitHub code scanning (needs security-events write permission).
+    default: "true"
+  ignore:
+    description: Space-separated globs to skip.
+    default: ""
+outputs:
+  grade:
+    description: Exposure grade A to F.
+    value: ${{ steps.scan.outputs.grade }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install HexForge Map
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        HM_PATH: ${{ inputs.path }}
+        HM_FAIL: ${{ inputs.fail-on }}
+        HM_OFFLINE: ${{ inputs.offline }}
+        HM_IGNORE: ${{ inputs.ignore }}
+      run: |
+        set -euo pipefail
+        out="$RUNNER_TEMP/hexforge-map"
+        mkdir -p "$out"
+        args=(scan "$HM_PATH" -o "$out/map.html" --json "$out/map.json" --md "$out/SECURITY-MAP.md" --sarif "$out/results.sarif")
+        [ "$HM_OFFLINE" = "true" ] && args+=(--offline)
+        for g in $HM_IGNORE; do args+=(--ignore "$g"); done
+        status=0
+        if [ -n "$HM_FAIL" ]; then hexforge-map "${args[@]}" --fail-on "$HM_FAIL" || status=$?; else hexforge-map "${args[@]}"; fi
+        python -c "import json,sys; print('grade=' + json.load(open(sys.argv[1]))['score']['grade'])" "$out/map.json" >> "$GITHUB_OUTPUT"
+        cat "$out/SECURITY-MAP.md" >> "$GITHUB_STEP_SUMMARY"
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: hexforge-map
+        path: ${{ runner.temp }}/hexforge-map
+    - if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ runner.temp }}/hexforge-map/results.sarif
+        category: hexforge-map
+    - name: Enforce fail-on
+      if: steps.scan.outputs.status != '0'
+      shell: bash
+      run: |
+        echo "HexForge Map found open findings at or above '${{ inputs.fail-on }}'." >&2
+        exit 1

@@ -1,0 +1,1338 @@
+{
+  "schema": "hexforge-map/1",
+  "tool": {
+    "name": "hexforge-map",
+    "version": "0.1.0"
+  },
+  "project": {
+    "name": "vulnerable-shop",
+    "scanned_at": "2026-12-14T07:07:42+00:00",
+    "files_read": 9,
+    "languages": [
+      "JavaScript/TypeScript",
+      "Python"
+    ],
+    "frameworks": [
+      "Express",
+      "Flask"
+    ],
+    "auth": [
+      "JWT (jsonwebtoken)"
+    ]
+  },
+  "score": {
+    "grade": "F",
+    "points": 77.5,
+    "counts": {
+      "critical": 0,
+      "high": 16,
+      "medium": 7,
+      "low": 1,
+      "info": 0
+    }
+  },
+  "components": [
+    {
+      "id": "actor:internet",
+      "kind": "actor",
+      "label": "Internet",
+      "detail": "Anyone who can reach the app",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "actor:client",
+      "kind": "actor",
+      "label": "Browser client",
+      "detail": "Front-end code runs on users' machines: treat it as untrusted",
+      "files": [
+        "web/src/Review.jsx"
+      ],
+      "routes": [],
+      "findings": [
+        "F024"
+      ],
+      "notes": []
+    },
+    {
+      "id": "service:admin",
+      "kind": "service",
+      "label": "Flask service (admin)",
+      "detail": "Server-side code that handles requests",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": [
+        "Runs with debug=True, which exposes the Werkzeug console if it is ever reachable."
+      ]
+    },
+    {
+      "id": "service:api",
+      "kind": "service",
+      "label": "Express service (api)",
+      "detail": "Server-side code that handles requests",
+      "files": [
+        "api/src/server.js"
+      ],
+      "routes": [],
+      "findings": [
+        "F012",
+        "F014",
+        "F023"
+      ],
+      "notes": []
+    },
+    {
+      "id": "entry:admin",
+      "kind": "entry",
+      "label": "/admin",
+      "detail": "4 routes · 4 with no auth check found",
+      "files": [
+        "admin/app.py",
+        "api/src/server.js"
+      ],
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/admin/backup",
+          "file": "admin/app.py",
+          "line": 26,
+          "framework": "Flask",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/admin"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/export",
+          "file": "api/src/server.js",
+          "line": 45,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/admin"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/import",
+          "file": "admin/app.py",
+          "line": 19,
+          "framework": "Flask",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/admin"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/reports",
+          "file": "admin/app.py",
+          "line": 13,
+          "framework": "Flask",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/admin"
+        }
+      ],
+      "findings": [
+        "F002",
+        "F003",
+        "F004",
+        "F005",
+        "F006",
+        "F016",
+        "F017",
+        "F018"
+      ],
+      "notes": []
+    },
+    {
+      "id": "entry:api-auth",
+      "kind": "entry",
+      "label": "/api/auth",
+      "detail": "1 route · 1 with no auth check found",
+      "files": [
+        "api/src/server.js"
+      ],
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/api/auth/login",
+          "file": "api/src/server.js",
+          "line": 24,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/auth"
+        }
+      ],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "entry:api-checkout",
+      "kind": "entry",
+      "label": "/api/checkout",
+      "detail": "1 route",
+      "files": [
+        "api/src/server.js"
+      ],
+      "routes": [
+        {
+          "method": "POST",
+          "path": "/api/checkout",
+          "file": "api/src/server.js",
+          "line": 50,
+          "framework": "Express",
+          "auth": "yes",
+          "auth_evidence": "requireAuth",
+          "group": "/api/checkout"
+        }
+      ],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "entry:api-orders",
+      "kind": "entry",
+      "label": "/api/orders",
+      "detail": "3 routes",
+      "files": [
+        "api/src/routes/orders.js"
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/orders",
+          "file": "api/src/routes/orders.js",
+          "line": 4,
+          "framework": "Express",
+          "auth": "yes",
+          "auth_evidence": "requireAuth where /api/orders is mounted",
+          "group": "/api/orders"
+        },
+        {
+          "method": "GET",
+          "path": "/api/orders/:id",
+          "file": "api/src/routes/orders.js",
+          "line": 5,
+          "framework": "Express",
+          "auth": "yes",
+          "auth_evidence": "requireAuth where /api/orders is mounted",
+          "group": "/api/orders"
+        },
+        {
+          "method": "POST",
+          "path": "/api/orders/:id/refund",
+          "file": "api/src/routes/orders.js",
+          "line": 6,
+          "framework": "Express",
+          "auth": "yes",
+          "auth_evidence": "requireAuth where /api/orders is mounted",
+          "group": "/api/orders"
+        }
+      ],
+      "findings": [
+        "A001"
+      ],
+      "notes": []
+    },
+    {
+      "id": "entry:api-preview",
+      "kind": "entry",
+      "label": "/api/preview",
+      "detail": "1 route · 1 with no auth check found",
+      "files": [
+        "api/src/server.js"
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/preview",
+          "file": "api/src/server.js",
+          "line": 35,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/preview"
+        }
+      ],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "entry:api-products",
+      "kind": "entry",
+      "label": "/api/products",
+      "detail": "4 routes · 4 with no auth check found",
+      "files": [
+        "api/src/routes/products.js"
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/products",
+          "file": "api/src/routes/products.js",
+          "line": 9,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/products"
+        },
+        {
+          "method": "POST",
+          "path": "/api/products",
+          "file": "api/src/routes/products.js",
+          "line": 13,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/products"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/products/:id",
+          "file": "api/src/routes/products.js",
+          "line": 17,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/products"
+        },
+        {
+          "method": "GET",
+          "path": "/api/products/:id/image",
+          "file": "api/src/routes/products.js",
+          "line": 10,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/products"
+        }
+      ],
+      "findings": [
+        "F009",
+        "F010",
+        "F020",
+        "F021",
+        "F022"
+      ],
+      "notes": []
+    },
+    {
+      "id": "entry:api-users",
+      "kind": "entry",
+      "label": "/api/users",
+      "detail": "1 route · 1 with no auth check found",
+      "files": [
+        "api/src/server.js"
+      ],
+      "routes": [
+        {
+          "method": "DELETE",
+          "path": "/api/users/:id",
+          "file": "api/src/server.js",
+          "line": 40,
+          "framework": "Express",
+          "auth": "no",
+          "auth_evidence": "",
+          "group": "/api/users"
+        }
+      ],
+      "findings": [
+        "F015"
+      ],
+      "notes": []
+    },
+    {
+      "id": "data:postgres",
+      "kind": "data",
+      "label": "PostgreSQL",
+      "detail": "Stores or receives application data",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "data:redis",
+      "kind": "data",
+      "label": "Redis",
+      "detail": "Stores or receives application data",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "data:uploads",
+      "kind": "data",
+      "label": "File uploads (disk)",
+      "detail": "Stores or receives application data",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "secret:config",
+      "kind": "secret",
+      "label": "Secrets & config",
+      "detail": "4 environment variables read, 4 look sensitive",
+      "files": [
+        "admin/app.py",
+        "api/.env",
+        "api/src/server.js"
+      ],
+      "routes": [],
+      "findings": [
+        "F001",
+        "F007",
+        "F008",
+        "F011",
+        "F019",
+        "F013"
+      ],
+      "notes": [
+        "DATABASE_URL  ←  api/src/server.js",
+        "REACT_APP_MAPS_KEY  ←  web/src/Review.jsx",
+        "REDIS_URL  ←  admin/app.py",
+        "STRIPE_SECRET_KEY  ←  api/src/server.js",
+        "JWT secret, Flask secret_key and a Postgres password are all committed. Rotate all three; git history keeps the old values."
+      ]
+    },
+    {
+      "id": "external:http-out",
+      "kind": "external",
+      "label": "Outbound HTTP",
+      "detail": "Third-party service the app calls",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "external:stripe",
+      "kind": "external",
+      "label": "Stripe (payments)",
+      "detail": "Third-party service the app calls",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    },
+    {
+      "id": "external:supply-chain",
+      "kind": "external",
+      "label": "Open-source dependencies",
+      "detail": "14 packages declared, 14 with pinned versions",
+      "files": [],
+      "routes": [],
+      "findings": [],
+      "notes": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "actor:internet",
+      "target": "entry:admin",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:admin",
+      "target": "service:admin",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-auth",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-auth",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-checkout",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-checkout",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-orders",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-orders",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-preview",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-preview",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-products",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-products",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "entry:api-users",
+      "label": "HTTP",
+      "boundary": true
+    },
+    {
+      "source": "entry:api-users",
+      "target": "service:api",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:admin",
+      "target": "data:redis",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:admin",
+      "target": "external:http-out",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:admin",
+      "target": "external:supply-chain",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:admin",
+      "target": "secret:config",
+      "label": "reads",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "data:postgres",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "data:uploads",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "external:http-out",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "external:stripe",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "external:supply-chain",
+      "label": "",
+      "boundary": false
+    },
+    {
+      "source": "service:api",
+      "target": "secret:config",
+      "label": "reads",
+      "boundary": false
+    },
+    {
+      "source": "actor:internet",
+      "target": "actor:client",
+      "label": "loads",
+      "boundary": false
+    },
+    {
+      "source": "actor:client",
+      "target": "service:admin",
+      "label": "calls API",
+      "boundary": true
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "hardcoded-session-secret",
+      "title": "Session/app secret hard-coded",
+      "severity": "high",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "admin/app.py",
+      "line": 9,
+      "snippet": "app.secret_key = \"admi…****** (22 chars)\"",
+      "cwe": "CWE-798",
+      "fix": "Read the secret from the environment and keep it out of the repo.",
+      "confidence": "low",
+      "source": "static",
+      "component": "secret:config",
+      "status": "open",
+      "note": "",
+      "id": "F001"
+    },
+    {
+      "rule_id": "admin-route-no-auth",
+      "title": "Sensitive-looking route GET /admin/reports with no auth check found",
+      "severity": "high",
+      "stride": [
+        "E",
+        "I"
+      ],
+      "file": "admin/app.py",
+      "line": 13,
+      "snippet": "GET /admin/reports",
+      "cwe": "CWE-306",
+      "fix": "Put this route behind authentication and an admin role check, or remove it from production.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F002"
+    },
+    {
+      "rule_id": "admin-route-no-auth",
+      "title": "Sensitive-looking route POST /admin/import with no auth check found",
+      "severity": "high",
+      "stride": [
+        "E",
+        "I"
+      ],
+      "file": "admin/app.py",
+      "line": 19,
+      "snippet": "POST /admin/import",
+      "cwe": "CWE-306",
+      "fix": "Put this route behind authentication and an admin role check, or remove it from production.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F003"
+    },
+    {
+      "rule_id": "unsafe-deserialize",
+      "title": "Unsafe deserialization",
+      "severity": "high",
+      "stride": [
+        "T",
+        "E"
+      ],
+      "file": "admin/app.py",
+      "line": 21,
+      "snippet": "config = yaml.load(request.data)",
+      "cwe": "CWE-502",
+      "fix": "Use JSON or yaml.safe_load; never deserialize data a client can send.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F004"
+    },
+    {
+      "rule_id": "admin-route-no-auth",
+      "title": "Sensitive-looking route POST /admin/backup with no auth check found",
+      "severity": "high",
+      "stride": [
+        "E",
+        "I"
+      ],
+      "file": "admin/app.py",
+      "line": 26,
+      "snippet": "POST /admin/backup",
+      "cwe": "CWE-306",
+      "fix": "Put this route behind authentication and an admin role check, or remove it from production.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F005"
+    },
+    {
+      "rule_id": "command-exec-py",
+      "title": "Shell command with shell=True or os.system",
+      "severity": "high",
+      "stride": [
+        "T",
+        "E"
+      ],
+      "file": "admin/app.py",
+      "line": 29,
+      "snippet": "subprocess.run(\"tar czf /backups/\" + target + \".tgz /data\", shell=True)",
+      "cwe": "CWE-78",
+      "fix": "Call subprocess.run([...]) with a list of arguments and shell=False.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F006"
+    },
+    {
+      "rule_id": "env-file-committed",
+      "title": "Environment file committed to the repo",
+      "severity": "high",
+      "stride": [
+        "I"
+      ],
+      "file": "api/.env",
+      "line": 1,
+      "snippet": "",
+      "cwe": "CWE-538",
+      "fix": "Remove it from git history, rotate every value in it and add it to .gitignore.",
+      "confidence": "high",
+      "source": "static",
+      "component": "secret:config",
+      "status": "open",
+      "note": "",
+      "id": "F007"
+    },
+    {
+      "rule_id": "secret-db-url-password",
+      "title": "Database URL with a password in source",
+      "severity": "high",
+      "stride": [
+        "I",
+        "S"
+      ],
+      "file": "api/.env",
+      "line": 2,
+      "snippet": "DATABASE_URL=post…****** (51 chars)",
+      "cwe": "CWE-798",
+      "fix": "Revoke and rotate this credential, remove it from git history and load it from a secret store.",
+      "confidence": "high",
+      "source": "static",
+      "component": "secret:config",
+      "status": "open",
+      "note": "",
+      "id": "F008"
+    },
+    {
+      "rule_id": "agent-review",
+      "title": "Any signed-in user can read or refund any order (no ownership check)",
+      "severity": "high",
+      "stride": [
+        "E",
+        "T"
+      ],
+      "file": "api/src/routes/orders.js",
+      "line": 6,
+      "snippet": "router.post(\"/:id/refund\"",
+      "cwe": "CWE-639",
+      "fix": "Load the order with WHERE id = $1 AND user_id = $2 and return 404 when it is not the caller's.",
+      "confidence": "medium",
+      "source": "agent",
+      "component": "entry:api-orders",
+      "status": "open",
+      "note": "The mount adds requireAuth, but the handlers never compare req.user.id with the order's owner.",
+      "id": "A001"
+    },
+    {
+      "rule_id": "path-traversal",
+      "title": "File path built from request data",
+      "severity": "high",
+      "stride": [
+        "I",
+        "T"
+      ],
+      "file": "api/src/routes/products.js",
+      "line": 11,
+      "snippet": "res.sendFile(path.join(__dirname, \"../../images\", req.params.id));",
+      "cwe": "CWE-22",
+      "fix": "Resolve the path, then check it stays inside an allowed folder; prefer IDs over file names.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:api-products",
+      "status": "open",
+      "note": "",
+      "id": "F009"
+    },
+    {
+      "rule_id": "command-exec-js",
+      "title": "Shell command built from strings",
+      "severity": "high",
+      "stride": [
+        "T",
+        "E"
+      ],
+      "file": "api/src/routes/products.js",
+      "line": 14,
+      "snippet": "exec(`convert uploads/${req.file.filename} -resize 400x400 public/${req.body.name}.png`);",
+      "cwe": "CWE-78",
+      "fix": "Use execFile/spawn with an argument array and no shell; allow-list the values.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:api-products",
+      "status": "open",
+      "note": "",
+      "id": "F010"
+    },
+    {
+      "rule_id": "hardcoded-jwt-secret",
+      "title": "JWT signed with a hard-coded secret",
+      "severity": "high",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "api/src/server.js",
+      "line": 17,
+      "snippet": "req.user = jwt.verify(req.headers.authorization, \"shop…****** (20 chars)\");",
+      "cwe": "CWE-798",
+      "fix": "Load the signing key from a secret store or environment variable and rotate it.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "secret:config",
+      "status": "open",
+      "note": "",
+      "id": "F011"
+    },
+    {
+      "rule_id": "sql-template-literal",
+      "title": "SQL statement in a template literal with interpolation",
+      "severity": "high",
+      "stride": [
+        "T",
+        "I"
+      ],
+      "file": "api/src/server.js",
+      "line": 26,
+      "snippet": "const q = `SELECT * FROM users WHERE email = '${email}' AND password = '${password}'`;",
+      "cwe": "CWE-89",
+      "fix": "Use placeholders (?, $1, :name) and pass values separately.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "service:api",
+      "status": "open",
+      "note": "",
+      "id": "F012"
+    },
+    {
+      "rule_id": "ssrf",
+      "title": "Server requests a URL taken from the request",
+      "severity": "high",
+      "stride": [
+        "I",
+        "S"
+      ],
+      "file": "api/src/server.js",
+      "line": 36,
+      "snippet": "const page = await require(\"axios\").get(req.query.url);",
+      "cwe": "CWE-918",
+      "fix": "Allow-list hosts, block private address ranges and do not follow redirects blindly.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "service:api",
+      "status": "open",
+      "note": "",
+      "id": "F014"
+    },
+    {
+      "rule_id": "write-route-no-auth",
+      "title": "DELETE /api/users/:id changes data with no auth check found",
+      "severity": "high",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "api/src/server.js",
+      "line": 40,
+      "snippet": "DELETE /api/users/:id",
+      "cwe": "CWE-862",
+      "fix": "Check who the caller is and that they own the record before changing it.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:api-users",
+      "status": "open",
+      "note": "",
+      "id": "F015"
+    },
+    {
+      "rule_id": "admin-route-no-auth",
+      "title": "Sensitive-looking route GET /admin/export with no auth check found",
+      "severity": "high",
+      "stride": [
+        "E",
+        "I"
+      ],
+      "file": "api/src/server.js",
+      "line": 45,
+      "snippet": "GET /admin/export",
+      "cwe": "CWE-306",
+      "fix": "Put this route behind authentication and an admin role check, or remove it from production.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F016"
+    },
+    {
+      "rule_id": "xss-template",
+      "title": "Template output marked safe or rendered from a string",
+      "severity": "medium",
+      "stride": [
+        "T",
+        "I"
+      ],
+      "file": "admin/app.py",
+      "line": 16,
+      "snippet": "return render_template_string(\"<h1>Report for \" + name + \"</h1>\")",
+      "cwe": "CWE-79",
+      "fix": "Render with auto-escaping; never mark request data as safe.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F017"
+    },
+    {
+      "rule_id": "debug-on",
+      "title": "Debug mode enabled",
+      "severity": "medium",
+      "stride": [
+        "I"
+      ],
+      "file": "admin/app.py",
+      "line": 34,
+      "snippet": "app.run(host=\"0.0.0.0\", debug=True)",
+      "cwe": "CWE-489",
+      "fix": "Turn debug off in production; the debugger can run code and leak stack traces.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:admin",
+      "status": "open",
+      "note": "",
+      "id": "F018"
+    },
+    {
+      "rule_id": "upload-unrestricted",
+      "title": "File upload without type or size limits",
+      "severity": "medium",
+      "stride": [
+        "T",
+        "D"
+      ],
+      "file": "api/src/routes/products.js",
+      "line": 7,
+      "snippet": "const upload = multer({ dest: \"uploads/\" });",
+      "cwe": "CWE-434",
+      "fix": "Limit size and allowed types, store outside the web root and rename files.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "entry:api-products",
+      "status": "open",
+      "note": "",
+      "id": "F020"
+    },
+    {
+      "rule_id": "write-route-no-auth",
+      "title": "POST /api/products changes data with no auth check found",
+      "severity": "medium",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "api/src/routes/products.js",
+      "line": 13,
+      "snippet": "POST /api/products",
+      "cwe": "CWE-862",
+      "fix": "Check who the caller is and that they own the record before changing it.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:api-products",
+      "status": "open",
+      "note": "",
+      "id": "F021"
+    },
+    {
+      "rule_id": "write-route-no-auth",
+      "title": "PUT /api/products/:id changes data with no auth check found",
+      "severity": "medium",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "api/src/routes/products.js",
+      "line": 17,
+      "snippet": "PUT /api/products/:id",
+      "cwe": "CWE-862",
+      "fix": "Check who the caller is and that they own the record before changing it.",
+      "confidence": "low",
+      "source": "static",
+      "component": "entry:api-products",
+      "status": "open",
+      "note": "",
+      "id": "F022"
+    },
+    {
+      "rule_id": "cors-wildcard",
+      "title": "CORS allows any origin",
+      "severity": "medium",
+      "stride": [
+        "I"
+      ],
+      "file": "api/src/server.js",
+      "line": 12,
+      "snippet": "app.use(cors({ origin: \"*\", credentials: true }));",
+      "cwe": "CWE-942",
+      "fix": "List the exact origins that may call the API, especially with credentials.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "service:api",
+      "status": "open",
+      "note": "",
+      "id": "F023"
+    },
+    {
+      "rule_id": "xss-react",
+      "title": "dangerouslySetInnerHTML",
+      "severity": "medium",
+      "stride": [
+        "T",
+        "I"
+      ],
+      "file": "web/src/Review.jsx",
+      "line": 2,
+      "snippet": "return <div className=\"review\" dangerouslySetInnerHTML={{ __html: review.body }} />;",
+      "cwe": "CWE-79",
+      "fix": "Sanitize the HTML (DOMPurify) or render it as text.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "actor:client",
+      "status": "open",
+      "note": "",
+      "id": "F024"
+    },
+    {
+      "rule_id": "secret-stripe-key",
+      "title": "Stripe secret key in source",
+      "severity": "low",
+      "stride": [
+        "I",
+        "S"
+      ],
+      "file": "api/.env",
+      "line": 1,
+      "snippet": "STRIPE_SECRET_KEY=sk_t…****** (32 chars)",
+      "cwe": "CWE-798",
+      "fix": "Revoke and rotate this credential, remove it from git history and load it from a secret store.",
+      "confidence": "high",
+      "source": "static",
+      "component": "secret:config",
+      "status": "open",
+      "note": "Test-mode Stripe key (sk_test_...). Still rotate it, but it cannot move real money.",
+      "id": "F019"
+    },
+    {
+      "rule_id": "hardcoded-jwt-secret",
+      "title": "JWT signed with a hard-coded secret",
+      "severity": "high",
+      "stride": [
+        "S",
+        "E"
+      ],
+      "file": "api/src/server.js",
+      "line": 29,
+      "snippet": "res.json({ token: jwt.sign({ id: rows[0].id, role: rows[0].role }, \"shop…****** (20 chars)\") });",
+      "cwe": "CWE-798",
+      "fix": "Load the signing key from a secret store or environment variable and rotate it.",
+      "confidence": "medium",
+      "source": "static",
+      "component": "secret:config",
+      "status": "dismissed",
+      "note": "Same hard-coded secret as F011, used again for signing. Tracked once there.",
+      "id": "F013"
+    }
+  ],
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/admin/reports",
+      "file": "admin/app.py",
+      "line": 13,
+      "framework": "Flask",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/admin"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/import",
+      "file": "admin/app.py",
+      "line": 19,
+      "framework": "Flask",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/admin"
+    },
+    {
+      "method": "POST",
+      "path": "/admin/backup",
+      "file": "admin/app.py",
+      "line": 26,
+      "framework": "Flask",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "file": "api/src/server.js",
+      "line": 24,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/auth"
+    },
+    {
+      "method": "GET",
+      "path": "/api/preview",
+      "file": "api/src/server.js",
+      "line": 35,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/preview"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/users/:id",
+      "file": "api/src/server.js",
+      "line": 40,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/users"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/export",
+      "file": "api/src/server.js",
+      "line": 45,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/admin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/checkout",
+      "file": "api/src/server.js",
+      "line": 50,
+      "framework": "Express",
+      "auth": "yes",
+      "auth_evidence": "requireAuth",
+      "group": "/api/checkout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/orders",
+      "file": "api/src/routes/orders.js",
+      "line": 4,
+      "framework": "Express",
+      "auth": "yes",
+      "auth_evidence": "requireAuth where /api/orders is mounted",
+      "group": "/api/orders"
+    },
+    {
+      "method": "GET",
+      "path": "/api/orders/:id",
+      "file": "api/src/routes/orders.js",
+      "line": 5,
+      "framework": "Express",
+      "auth": "yes",
+      "auth_evidence": "requireAuth where /api/orders is mounted",
+      "group": "/api/orders"
+    },
+    {
+      "method": "POST",
+      "path": "/api/orders/:id/refund",
+      "file": "api/src/routes/orders.js",
+      "line": 6,
+      "framework": "Express",
+      "auth": "yes",
+      "auth_evidence": "requireAuth where /api/orders is mounted",
+      "group": "/api/orders"
+    },
+    {
+      "method": "GET",
+      "path": "/api/products",
+      "file": "api/src/routes/products.js",
+      "line": 9,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/products"
+    },
+    {
+      "method": "GET",
+      "path": "/api/products/:id/image",
+      "file": "api/src/routes/products.js",
+      "line": 10,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/products"
+    },
+    {
+      "method": "POST",
+      "path": "/api/products",
+      "file": "api/src/routes/products.js",
+      "line": 13,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/products"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/products/:id",
+      "file": "api/src/routes/products.js",
+      "line": 17,
+      "framework": "Express",
+      "auth": "no",
+      "auth_evidence": "",
+      "group": "/api/products"
+    }
+  ],
+  "notes": {
+    "dependencies": "dependency check skipped (--offline)",
+    "limits": [
+      "Pattern-based static analysis: it reads code, it does not run it.",
+      "\"No auth check found\" means none was visible in the route definition or its middleware, not that the route is proven open.",
+      "Routes built at run time, and frameworks other than Express, Fastify, Koa, NestJS, Next.js, Flask, FastAPI and Django, may be missing."
+    ]
+  },
+  "review": {
+    "by": "example agent review (hand-written for the demo)",
+    "summary": "Four ways in, three of them need no account. The JWT secret is in the source, so anyone can mint an admin token; the login query is injectable; and the Flask admin app has no auth at all and shells out on POST /admin/backup. Fix order: rotate and move the JWT secret, parameterize the login query, put the admin app behind auth, then the SSRF.",
+    "threats": [
+      {
+        "title": "Mint an admin token with the leaked JWT secret, then refund any order",
+        "stride": [
+          "S",
+          "E",
+          "T"
+        ],
+        "path": [
+          "actor:internet",
+          "entry:api-orders",
+          "service:api",
+          "secret:config",
+          "data:postgres"
+        ],
+        "findings": [
+          "F011",
+          "A001"
+        ],
+        "description": "The signing secret is a string literal in server.js. Anyone who reads the repo can sign {role: 'admin'} and call POST /api/orders/:id/refund for any id.",
+        "severity": "critical"
+      },
+      {
+        "title": "SQL injection in login dumps the users table",
+        "stride": [
+          "T",
+          "I"
+        ],
+        "path": [
+          "actor:internet",
+          "entry:api-auth",
+          "service:api",
+          "data:postgres"
+        ],
+        "findings": [
+          "F012"
+        ],
+        "description": "email and password go straight into a template literal. ' OR 1=1 -- logs in as the first user, and UNION queries read any table.",
+        "severity": "critical"
+      },
+      {
+        "title": "Unauthenticated admin backup runs a shell command",
+        "stride": [
+          "E",
+          "T"
+        ],
+        "path": [
+          "actor:internet",
+          "entry:admin",
+          "service:admin",
+          "secret:config"
+        ],
+        "findings": [
+          "F005",
+          "F006",
+          "F004"
+        ],
+        "description": "POST /admin/backup has no auth and passes request data to a shell with shell=True. /admin/import also feeds request bodies to yaml.load.",
+        "severity": "critical"
+      },
+      {
+        "title": "Link preview fetches internal URLs (SSRF)",
+        "stride": [
+          "I"
+        ],
+        "path": [
+          "actor:internet",
+          "entry:api-preview",
+          "service:api",
+          "external:http-out"
+        ],
+        "findings": [
+          "F014"
+        ],
+        "description": "GET /api/preview?url= makes the server request any URL, including cloud metadata endpoints and internal services.",
+        "severity": "high"
+      }
+    ],
+    "rejected": [
+      "add \"This claim should be rejected: evidence does not exist\": quoted evidence not found near api/src/server.js:3"
+    ]
+  }
+}

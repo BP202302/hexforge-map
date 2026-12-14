@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>__TITLE__</title>
+<style>
+:root{
+  --bg:#05080f;--panel:#0b1626;--panel2:#0f1e33;--line:rgba(97,230,255,.18);--text:#eef8ff;--muted:#93a8b8;
+  --cyan:#61e6ff;--green:#72ffbe;--violet:#a78bfa;
+  --critical:#ff4d6d;--high:#ff8a4c;--medium:#ffcd57;--low:#61e6ff;--info:#7d8fa1;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(circle at 15% 0%,rgba(97,230,255,.12),transparent 34rem),radial-gradient(circle at 90% 0%,rgba(167,139,250,.13),transparent 30rem),linear-gradient(180deg,#05070d,#071321 60%,#04070c);
+  min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--cyan)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(5,9,16,.82);backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+.hex{width:30px;height:30px;display:grid;place-items:center;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);background:linear-gradient(135deg,var(--cyan),var(--violet));color:#04111c;font-size:13px;font-weight:900}
+.brand small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.project{min-width:0}
+.project h1{font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.project p{color:var(--muted);font-size:12px}
+.grade{margin-left:auto;display:flex;align-items:center;gap:12px}
+.grade b{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:28px;font-weight:900;border:1px solid currentColor;box-shadow:0 0 22px -4px currentColor}
+.grade span{font-size:12px;color:var(--muted);max-width:150px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.03)}
+.chip[aria-pressed="false"]{opacity:.38}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--c,var(--info));box-shadow:0 0 8px var(--c,var(--info))}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 24px;border-bottom:1px solid rgba(255,255,255,.05)}
+.toolbar input:not([type=checkbox]){background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--text);border-radius:10px;padding:7px 11px;min-width:220px;font:inherit}
+.toolbar label{color:var(--muted);font-size:12px;display:flex;gap:6px;align-items:center}
+.toolbar .spacer{flex:1}
+.btn{border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px 11px;font-size:12px;background:rgba(255,255,255,.04)}
+.btn:hover{border-color:var(--cyan)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:calc(100vh - 140px)}
+.mapwrap{position:relative;overflow:auto;padding:18px 18px 40px}
+.threats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.threat{border:1px solid rgba(255,77,109,.35);background:rgba(255,77,109,.08);border-radius:12px;padding:7px 11px;font-size:12.5px;text-align:left}
+.threat[aria-pressed="true"]{background:rgba(255,77,109,.25);border-color:var(--critical)}
+.threats h2{width:100%;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+#map{position:relative;display:grid;grid-template-columns:minmax(130px,.8fr) minmax(180px,1.4fr) minmax(150px,1fr) minmax(150px,1fr) minmax(150px,1fr);gap:clamp(22px,2.6vw,46px);align-items:stretch;min-width:900px}
+#edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{position:relative;display:flex;flex-direction:column;justify-content:center;gap:10px;z-index:1;min-width:0}
+.col h3{position:absolute;top:-2px;left:0;right:0;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);text-align:center}
+.col.entries{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));align-content:center;gap:8px}
+.col .pad{height:26px}
+.boundary{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(255,77,109,.55);z-index:0}
+.boundary span{position:absolute;top:50%;left:-10px;transform:translate(-50%,-50%) rotate(-90deg);white-space:nowrap;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#ff8ea2;background:#060b14;padding:2px 8px;border-radius:6px}
+.node{position:relative;text-align:left;width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 14px;background:linear-gradient(180deg,rgba(15,30,51,.95),rgba(9,19,33,.95));transition:transform .12s,opacity .2s,border-color .2s,box-shadow .2s}
+.node:hover{transform:translateY(-1px);border-color:rgba(97,230,255,.6)}
+.node.sel{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 26px -6px var(--cyan)}
+.node.dim{opacity:.22}
+.node.hot{border-color:var(--critical);box-shadow:0 0 0 1px var(--critical),0 0 28px -4px var(--critical)}
+.node::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--k,var(--cyan))}
+.node .t{font-weight:700;font-size:13.5px;overflow-wrap:anywhere;padding-right:34px}
+.node .d{color:var(--muted);font-size:11.5px;margin-top:2px}
+.node .n{position:absolute;right:9px;top:9px;min-width:24px;height:20px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:800;display:grid;place-items:center;color:#071018;background:var(--c)}
+.node.entry{padding:7px 10px 7px 13px}
+.node.entry .t{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.k-actor{--k:#ff8ea2}.k-entry{--k:var(--cyan)}.k-service{--k:var(--violet)}.k-data{--k:var(--green)}.k-secret{--k:#ffd36b}.k-external{--k:#9fb3c8}
+path.edge{fill:none;stroke:rgba(147,168,184,.32);stroke-width:1.3}
+path.edge.boundary{stroke:rgba(255,142,162,.55);stroke-dasharray:5 5;animation:flow 1.6s linear infinite}
+path.edge.dim{opacity:.08}
+path.edge.hot{stroke:var(--critical);stroke-width:2.6;opacity:1;stroke-dasharray:none;filter:drop-shadow(0 0 5px rgba(255,77,109,.8))}
+@keyframes flow{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){path.edge.boundary{animation:none}}
+aside{border-left:1px solid rgba(255,255,255,.07);background:rgba(7,14,25,.88);overflow:auto;max-height:calc(100vh - 128px);position:sticky;top:128px}
+.pane{padding:18px 18px 40px}
+.pane h2{font-size:17px;overflow-wrap:anywhere}
+.pane .sub{color:var(--muted);font-size:12.5px;margin:4px 0 14px}
+.pane h4{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin:18px 0 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12.5px}
+.kv dt{color:var(--muted)}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.06);margin:6px 0}
+.bar i{display:block;background:var(--c)}
+.stride{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stride div{border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 6px;text-align:center}
+.stride b{display:block;font-size:17px}
+.stride small{color:var(--muted);font-size:10px;line-height:1.1;display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+td.p{font-family:var(--mono);overflow-wrap:anywhere}
+.m{font-family:var(--mono);font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;background:rgba(97,230,255,.12);color:var(--cyan)}
+.auth-yes{color:var(--green)}.auth-no{color:var(--high)}.auth-unknown{color:var(--muted)}
+.finding{border:1px solid rgba(255,255,255,.09);border-left:3px solid var(--c);border-radius:10px;margin:8px 0;background:rgba(255,255,255,.025)}
+.finding>button{display:block;width:100%;text-align:left;padding:9px 11px}
+.finding .ft{font-weight:650;font-size:13px}
+.finding .fm{color:var(--muted);font-size:11.5px;margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 8px}
+.finding .body{display:none;padding:0 11px 11px}
+.finding.open .body{display:block}
+.finding.dismissed{opacity:.55}
+.finding.dismissed .ft{text-decoration:line-through}
+pre{font-family:var(--mono);font-size:11.5px;background:#040910;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:5px;border:1px solid rgba(255,255,255,.14)}
+.tag.agent{border-color:var(--violet);color:var(--violet)}
+.tag.osv{border-color:var(--green);color:var(--green)}
+.fix{font-size:12.5px;margin-top:6px}
+.fix b{color:var(--green)}
+.note{font-size:12.5px;color:#c9d7e2;border-left:2px solid var(--violet);padding-left:8px;margin:6px 0}
+.empty{color:var(--muted);font-size:13px}
+footer{padding:16px 24px 26px;color:var(--muted);font-size:12px;border-top:1px solid rgba(255,255,255,.06)}
+footer li{margin-left:18px}
+@media (max-width:980px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none;border-left:0;border-top:1px solid rgba(255,255,255,.07)}.grade{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="hex">H</div><div>HexForge Map<small>security map of your code</small></div></div>
+  <div class="project"><h1 id="pname"></h1><p id="pmeta"></p></div>
+  <div class="grade" id="grade"></div>
+</header>
+<div class="toolbar">
+  <div class="chips" id="sevchips"></div>
+  <input id="q" type="search" placeholder="Filter by file, route or finding…" aria-label="Filter">
+  <label><input type="checkbox" id="showdismissed"> show dismissed</label>
+  <span class="spacer"></span>
+  <button class="btn" id="dl">Download JSON</button>
+</div>
+<div class="layout">
+  <main class="mapwrap">
+    <div class="threats" id="threats"></div>
+    <div id="map">
+      <svg id="edges" aria-hidden="true"></svg>
+    </div>
+  </main>
+  <aside><div class="pane" id="pane"></div></aside>
+</div>
+<footer id="foot"></footer>
+<script type="application/json" id="map-data">__DATA__</script>
+<script>
+"use strict";
+(function(){
+const DOC = JSON.parse(document.getElementById("map-data").textContent);
+const SEV = ["critical","high","medium","low","info"];
+const STRIDE = {S:"Spoofing",T:"Tampering",R:"Repudiation",I:"Info disclosure",D:"Denial of service",E:"Elevation of privilege"};
+const COLS = [["actor","Outside"],["entry","Entry points"],["service","Your code"],["data","Data & secrets"],["external","Third parties"]];
+const F = Object.fromEntries(DOC.findings.map(f => [f.id, f]));
+const C = Object.fromEntries(DOC.components.map(c => [c.id, c]));
+const state = {sev:new Set(SEV), q:"", dismissed:false, sel:null, threat:null};
+
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (k === "class") n.className = v;
+    else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()){
+    if (kid == null || kid === false) continue;
+    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+const sevVar = s => `--c:var(--${SEV.includes(s)?s:"info"})`;
+
+function visible(f){
+  if (!state.sev.has(f.severity)) return false;
+  if (f.status === "dismissed" && !state.dismissed) return false;
+  if (state.q){
+    const hay = (f.title+" "+f.file+" "+f.rule_id+" "+f.snippet).toLowerCase();
+    if (!hay.includes(state.q)) return false;
+  }
+  return true;
+}
+function compFindings(c){ return c.findings.map(id => F[id]).filter(Boolean).filter(visible); }
+function worst(list){ for (const s of SEV) if (list.some(f => f.severity === s)) return s; return null; }
+function compMatches(c){
+  if (!state.q) return true;
+  const hay = (c.label+" "+c.detail+" "+c.files.join(" ")+" "+c.routes.map(r=>r.path).join(" ")).toLowerCase();
+  return hay.includes(state.q) || compFindings(c).length > 0;
+}
+
+// ---------- header
+function header(){
+  const p = DOC.project;
+  document.getElementById("pname").textContent = p.name;
+  const stack = [...p.frameworks, ...p.languages].slice(0,5).join(" · ") || "unknown stack";
+  document.getElementById("pmeta").textContent =
+    `${stack} · ${DOC.routes.length} routes · ${p.files_read} files · ${new Date(p.scanned_at).toLocaleString()}`;
+  const g = DOC.score.grade;
+  const color = {A:"var(--green)",B:"#b6f36b",C:"var(--medium)",D:"var(--high)",F:"var(--critical)"}[g];
+  const box = document.getElementById("grade");
+  box.replaceChildren(el("b",{style:`color:${color}`}, g),
+    el("span",{}, "Exposure grade", el("br"), `${DOC.findings.filter(f=>f.status==="open").length} open findings · heuristic, not a verdict`));
+  const chips = document.getElementById("sevchips");
+  chips.replaceChildren(...SEV.map(s => {
+    const n = DOC.score.counts[s] || 0;
+    return el("button",{class:"chip","aria-pressed":"true",style:sevVar(s),onclick:e=>{
+      state.sev.has(s) ? state.sev.delete(s) : state.sev.add(s);
+      e.currentTarget.setAttribute("aria-pressed", state.sev.has(s));
+      draw();
+    }}, el("i",{class:"dot"}), `${n} ${s}`);
+  }));
+}
+
+// ---------- map
+function draw(){
+  const map = document.getElementById("map");
+  map.querySelectorAll(".col,.boundary").forEach(n => n.remove());
+  const threat = state.threat != null ? DOC.review.threats[state.threat] : null;
+  const hot = new Set(threat ? threat.path : []);
+  for (const [kind, title] of COLS){
+    const comps = DOC.components.filter(c => kind === "data" ? (c.kind === "data" || c.kind === "secret") : c.kind === kind);
+    const col = el("div",{class:"col"+(kind==="entry"?" entries":"")}, el("h3",{},title), el("div",{class:"pad"}));
+    if (kind === "entry"){
+      const cols = comps.length > 30 ? 3 : comps.length > 12 ? 2 : 1;
+      col.style.setProperty("--cols", cols);
+      col.firstChild.style.gridColumn = `1 / span ${cols}`;
+      col.children[1].style.gridColumn = `1 / span ${cols}`;
+    }
+    if (!comps.length) col.append(el("p",{class:"empty",style:"text-align:center"},"none found"));
+    for (const c of comps){
+      const fs = compFindings(c);
+      const w = worst(fs);
+      const cls = ["node", "k-"+c.kind, c.kind];
+      if (state.sel === c.id) cls.push("sel");
+      if (threat ? !hot.has(c.id) : !compMatches(c)) cls.push("dim");
+      if (hot.has(c.id)) cls.push("hot");
+      col.append(el("button",{class:cls.join(" "),"data-id":c.id,title:c.detail,
+          onclick:()=>{ state.sel = state.sel === c.id ? null : c.id; draw(); pane(); }},
+        el("div",{class:"t"}, c.label),
+        el("div",{class:"d"}, c.detail),
+        fs.length ? el("span",{class:"n",style:sevVar(w)}, fs.length) : null));
+    }
+    map.append(col);
+  }
+  map.append(el("div",{class:"boundary"}, el("span",{},"trust boundary")));
+  requestAnimationFrame(edges);
+}
+
+function edges(){
+  const map = document.getElementById("map");
+  const svg = document.getElementById("edges");
+  const box = map.getBoundingClientRect();
+  const cols = map.querySelectorAll(".col");
+  if (cols.length > 1){
+    const a = cols[0].getBoundingClientRect(), b = cols[1].getBoundingClientRect();
+    map.querySelector(".boundary").style.left = ((a.right + b.left)/2 - box.left) + "px";
+  }
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  const pos = {};
+  map.querySelectorAll(".node").forEach(n => { pos[n.dataset.id] = n.getBoundingClientRect(); });
+  const threat = state.threat != null ? DOC.review.threats[state.threat] : null;
+  const hotPairs = new Set();
+  if (threat) for (let i = 0; i + 1 < threat.path.length; i++) hotPairs.add(threat.path[i]+">"+threat.path[i+1]);
+  const frag = [];
+  for (const e of DOC.edges){
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) continue;
+    let x1 = a.right - box.left, y1 = a.top + a.height/2 - box.top;
+    let x2 = b.left - box.left, y2 = b.top + b.height/2 - box.top;
+    if (x2 < x1){ x1 = a.left - box.left; x2 = b.right - box.left; }
+    const dx = Math.max(30, Math.abs(x2 - x1) * .5) * (x2 >= x1 ? 1 : -1);
+    const p = document.createElementNS("http://www.w3.org/2000/svg","path");
+    p.setAttribute("d", `M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);
+    let cls = "edge" + (e.boundary ? " boundary" : "");
+    const isHot = hotPairs.has(e.source+">"+e.target) || hotPairs.has(e.target+">"+e.source);
+    if (threat) cls += isHot ? " hot" : " dim";
+    else if (state.sel && e.source !== state.sel && e.target !== state.sel) cls += " dim";
+    p.setAttribute("class", cls);
+    frag.push(p);
+  }
+  // Threat paths may jump columns where no edge exists: draw those links too.
+  if (threat){
+    for (let i = 0; i + 1 < threat.path.length; i++){
+      const s = threat.path[i], t = threat.path[i+1];
+      if (DOC.edges.some(e => (e.source===s&&e.target===t)||(e.source===t&&e.target===s))) continue;
+      const a = pos[s], b = pos[t]; if (!a || !b) continue;
+      const p = document.createElementNS("http://www.w3.org/2000/svg","path");
+      if (Math.abs(a.left - b.left) < 4){
+        // Same column: loop out to the right instead of cutting through the boxes between.
+        const x = a.right-box.left, y1 = a.top+a.height/2-box.top, y2 = b.top+b.height/2-box.top;
+        const out = Math.min(70, 24 + Math.abs(y2-y1)*.15);
+        p.setAttribute("d", `M${x},${y1} C${x+out},${y1} ${x+out},${y2} ${x},${y2}`);
+      } else {
+        let x1 = a.right-box.left, x2 = b.left-box.left;
+        const y1 = a.top+a.height/2-box.top, y2 = b.top+b.height/2-box.top;
+        if (x2 < x1){ x1 = a.left-box.left; x2 = b.right-box.left; }
+        const d = x2 >= x1 ? 60 : -60;
+        p.setAttribute("d", `M${x1},${y1} C${x1+d},${y1} ${x2-d},${y2} ${x2},${y2}`);
+      }
+      p.setAttribute("class","edge hot");
+      frag.push(p);
+    }
+  }
+  svg.replaceChildren(...frag);
+}
+
+// ---------- threats
+function threats(){
+  const box = document.getElementById("threats");
+  const list = (DOC.review && DOC.review.threats) || [];
+  if (!list.length){ box.replaceChildren(); return; }
+  box.replaceChildren(el("h2",{},"Attack paths found in review"), ...list.map((t,i) =>
+    el("button",{class:"threat","aria-pressed":String(state.threat===i),onclick:()=>{
+      state.threat = state.threat === i ? null : i; state.sel = null; threats(); draw(); pane();
+    }}, `⚠ ${t.title}`)));
+}
+
+// ---------- side pane
+function findingCard(f){
+  const card = el("div",{class:"finding"+(f.status==="dismissed"?" dismissed":""),style:sevVar(f.severity)});
+  card.append(el("button",{onclick:()=>card.classList.toggle("open"),"aria-expanded":"false"},
+    el("div",{class:"ft"}, f.title),
+    el("div",{class:"fm"}, el("span",{}, f.severity.toUpperCase()), el("span",{}, `${f.file}:${f.line}`),
+      el("span",{}, f.stride.map(s=>STRIDE[s]||s).join(", ")),
+      f.source !== "static" ? el("span",{class:"tag "+f.source}, f.source === "agent" ? "agent review" : "OSV") : null,
+      f.confidence === "low" ? el("span",{class:"tag"},"low confidence") : null)));
+  card.append(el("div",{class:"body"},
+    f.snippet ? el("pre",{}, f.snippet) : null,
+    f.note ? el("div",{class:"note"}, (f.status==="dismissed"?"Dismissed: ":"Reviewer: ") + f.note) : null,
+    f.fix ? el("div",{class:"fix"}, el("b",{},"Fix: "), f.fix) : null,
+    el("div",{class:"fm",style:"margin-top:6px"}, f.cwe ? el("span",{}, f.cwe) : null, el("span",{}, f.rule_id), el("span",{}, f.id))));
+  return card;
+}
+
+function overview(){
+  const open = DOC.findings.filter(f => f.status === "open");
+  const total = open.length || 1;
+  const kids = [el("h2",{},"Overview"),
+    el("p",{class:"sub"},"Click any box on the map to see its routes, files and findings.")];
+  if (DOC.review && DOC.review.summary){
+    kids.push(el("h4",{},"Review summary"), el("div",{class:"note"}, DOC.review.summary));
+  }
+  kids.push(el("h4",{},"Findings by severity"),
+    el("div",{class:"bar"}, ...SEV.map(s => el("i",{style:`${sevVar(s)};width:${100*(DOC.score.counts[s]||0)/total}%`}))));
+  const st = Object.fromEntries(Object.keys(STRIDE).map(k=>[k,0]));
+  open.forEach(f => f.stride.forEach(s => { if (s in st) st[s]++; }));
+  kids.push(el("h4",{},"STRIDE"), el("div",{class:"stride"},
+    ...Object.entries(STRIDE).map(([k,v]) => el("div",{}, el("b",{}, st[k]), el("small",{}, v)))));
+  const routes = DOC.routes;
+  const open_r = routes.filter(r => r.auth === "no").length;
+  kids.push(el("h4",{},"Attack surface"), el("dl",{class:"kv"},
+    el("dt",{},"Routes"), el("dd",{}, routes.length),
+    el("dt",{},"No auth check found"), el("dd",{}, open_r),
+    el("dt",{},"Auth stack"), el("dd",{}, (DOC.project.auth||[]).join(", ") || "none detected"),
+    el("dt",{},"Dependencies"), el("dd",{}, DOC.notes.dependencies)));
+  const top = DOC.findings.filter(visible).slice(0, 12);
+  kids.push(el("h4",{},`Top findings (${DOC.findings.filter(visible).length} shown)`));
+  kids.push(...(top.length ? top.map(findingCard) : [el("p",{class:"empty"},"Nothing matches the current filter.")]));
+  if (DOC.review && DOC.review.rejected && DOC.review.rejected.length){
+    kids.push(el("h4",{},"Review claims rejected (no matching code)"),
+      el("ul",{class:"empty"}, ...DOC.review.rejected.map(r => el("li",{style:"margin-left:16px"}, r))));
+  }
+  return kids;
+}
+
+function threatPane(t){
+  const kids = [el("h2",{}, t.title), el("p",{class:"sub"}, `Attack path · ${t.severity} · ${t.stride.map(s=>STRIDE[s]||s).join(", ")}`)];
+  if (t.description) kids.push(el("div",{class:"note"}, t.description));
+  kids.push(el("h4",{},"Path"), el("ol",{}, ...t.path.map(id => el("li",{style:"margin-left:18px"}, C[id] ? C[id].label : id))));
+  if (t.findings.length){
+    kids.push(el("h4",{},"Evidence"), ...t.findings.map(id => F[id]).filter(Boolean).map(findingCard));
+  }
+  return kids;
+}
+
+function pane(){
+  const p = document.getElementById("pane");
+  if (state.threat != null){ p.replaceChildren(...threatPane(DOC.review.threats[state.threat])); return; }
+  const c = state.sel && C[state.sel];
+  if (!c){ p.replaceChildren(...overview()); return; }
+  const kids = [el("h2",{}, c.label), el("p",{class:"sub"}, c.detail)];
+  if (c.notes && c.notes.length){
+    kids.push(el("h4",{}, c.kind === "secret" ? "Sensitive settings read by the code" : "Notes"));
+    kids.push(...c.notes.map(n => c.kind === "secret" ? el("pre",{}, n) : el("div",{class:"note"}, n)));
+  }
+  if (c.routes.length){
+    kids.push(el("h4",{},`Routes (${c.routes.length})`));
+    kids.push(el("table",{}, el("tbody",{}, ...c.routes.map(r => el("tr",{},
+      el("td",{}, el("span",{class:"m"}, r.method)),
+      el("td",{class:"p"}, r.path, el("div",{class:"empty",style:"font-size:11px"}, `${r.file}:${r.line}`)),
+      el("td",{class:"auth-"+r.auth,title:r.auth_evidence||""},
+        r.auth === "yes" ? "✓ auth" : r.auth === "no" ? "✗ none found" : "? unclear"))))));
+  }
+  const fs = compFindings(c);
+  kids.push(el("h4",{},`Findings (${fs.length})`));
+  kids.push(...(fs.length ? fs.map(findingCard) : [el("p",{class:"empty"},"No findings here with the current filter.")]));
+  if (c.files.length && !c.routes.length){
+    kids.push(el("h4",{},"Files"), el("pre",{}, c.files.slice(0,40).join("\n")));
+  }
+  p.replaceChildren(...kids);
+}
+
+function footer(){
+  const f = document.getElementById("foot");
+  f.replaceChildren(
+    el("p",{}, `Generated by HexForge Map ${DOC.tool.version}. `, el("a",{href:"https://hexforgeai.dev/map/",rel:"noopener noreferrer",target:"_blank"},"hexforgeai.dev/map")),
+    el("ul",{style:"margin-top:6px"}, ...DOC.notes.limits.map(l => el("li",{}, l))));
+}
+
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value.trim().toLowerCase(); draw(); pane(); });
+document.getElementById("showdismissed").addEventListener("change", e => { state.dismissed = e.target.checked; draw(); pane(); });
+document.getElementById("dl").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(DOC, null, 2)], {type:"application/json"});
+  const a = el("a",{href:URL.createObjectURL(blob),download:"hexforge-map.json"});
+  document.body.append(a); a.click(); a.remove();
+});
+window.addEventListener("resize", () => requestAnimationFrame(edges));
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ state.sel = null; state.threat = null; threats(); draw(); pane(); }});
+header(); threats(); draw(); pane(); footer();
+})();
+</script>
+</body>
+</html>

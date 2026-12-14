@@ -1,0 +1,70 @@
+{
+  "by": "example agent review (hand-written for the demo)",
+  "summary": "Four ways in, three of them need no account. The JWT secret is in the source, so anyone can mint an admin token; the login query is injectable; and the Flask admin app has no auth at all and shells out on POST /admin/backup. Fix order: rotate and move the JWT secret, parameterize the login query, put the admin app behind auth, then the SSRF.",
+  "adjust": [
+    {"id": "F019", "severity": "low", "reason": "Test-mode Stripe key (sk_test_...). Still rotate it, but it cannot move real money."}
+  ],
+  "dismiss": [
+    {"id": "F013", "reason": "Same hard-coded secret as F011, used again for signing. Tracked once there."}
+  ],
+  "add": [
+    {
+      "title": "Any signed-in user can read or refund any order (no ownership check)",
+      "severity": "high",
+      "file": "api/src/routes/orders.js",
+      "line": 6,
+      "evidence": "router.post(\"/:id/refund\"",
+      "stride": ["E", "T"],
+      "cwe": "CWE-639",
+      "component": "entry:api-orders",
+      "why": "The mount adds requireAuth, but the handlers never compare req.user.id with the order's owner.",
+      "fix": "Load the order with WHERE id = $1 AND user_id = $2 and return 404 when it is not the caller's."
+    },
+    {
+      "title": "This claim should be rejected: evidence does not exist",
+      "severity": "critical",
+      "file": "api/src/server.js",
+      "line": 3,
+      "evidence": "app.disableAllSecurity()",
+      "why": "Included on purpose to show that HexForge Map refuses agent claims it cannot find in the code."
+    }
+  ],
+  "notes": [
+    {"component": "secret:config", "text": "JWT secret, Flask secret_key and a Postgres password are all committed. Rotate all three; git history keeps the old values."},
+    {"component": "service:admin", "text": "Runs with debug=True, which exposes the Werkzeug console if it is ever reachable."}
+  ],
+  "threats": [
+    {
+      "title": "Mint an admin token with the leaked JWT secret, then refund any order",
+      "severity": "critical",
+      "stride": ["S", "E", "T"],
+      "path": ["actor:internet", "entry:api-orders", "service:api", "secret:config", "data:postgres"],
+      "findings": ["F011", "A001"],
+      "description": "The signing secret is a string literal in server.js. Anyone who reads the repo can sign {role: 'admin'} and call POST /api/orders/:id/refund for any id."
+    },
+    {
+      "title": "SQL injection in login dumps the users table",
+      "severity": "critical",
+      "stride": ["T", "I"],
+      "path": ["actor:internet", "entry:api-auth", "service:api", "data:postgres"],
+      "findings": ["F012"],
+      "description": "email and password go straight into a template literal. ' OR 1=1 -- logs in as the first user, and UNION queries read any table."
+    },
+    {
+      "title": "Unauthenticated admin backup runs a shell command",
+      "severity": "critical",
+      "stride": ["E", "T"],
+      "path": ["actor:internet", "entry:admin", "service:admin", "secret:config"],
+      "findings": ["F005", "F006", "F004"],
+      "description": "POST /admin/backup has no auth and passes request data to a shell with shell=True. /admin/import also feeds request bodies to yaml.load."
+    },
+    {
+      "title": "Link preview fetches internal URLs (SSRF)",
+      "severity": "high",
+      "stride": ["I"],
+      "path": ["actor:internet", "entry:api-preview", "service:api", "external:http-out"],
+      "findings": ["F014"],
+      "description": "GET /api/preview?url= makes the server request any URL, including cloud metadata endpoints and internal services."
+    }
+  ]
+}
